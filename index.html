@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lotus Pecas Italia · GTM Strategy</title>
+  <meta name="description" content="Flusso di Processo GTM · Lotus Pecas Italia" />
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: #000; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="react">
+    const { useState, useRef, useEffect, useCallback } = React;
+
+
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const BRANCHES_IT = [
+  {
+    id: "direct", label: "Vendita Diretta", icon: "storefront", color: "#0A84FF",
+    flow: [
+      { label: "Cliente accede al Marketplace", actor: "Cliente", auto: false, type: "start", detail: "Il cliente visita il Marketplace LP per la prima volta. Se non ha ancora un account, dovrà registrarsi creando il suo profilo personale prima di procedere con qualsiasi acquisto. La registrazione è gratuita e richiede pochi minuti." },
+      { label: "Sceglie prodotto, bundle o abbonamento", actor: "Marketplace", auto: false, type: "process", detail: "Il catalogo include device POS, App iOS/Android, bundle completi e servizi. Gli abbonamenti sono disponibili in modalità mensile o annuale. Modifiche al piano passano sempre dal Marketplace LP — mai dall'app installata sul dispositivo." },
+      { label: "Checkout: ricorrente o una tantum", actor: "Shopify", auto: false, type: "process", detail: "Al checkout il cliente sceglie tra: pagamento ricorrente (abbonamento mensile o annuale con rinnovo automatico) oppure acquisto una tantum per prodotti fisici o licenze a vita. Entrambe le modalità sono disponibili su tutti i prodotti compatibili." },
+      { label: "Pagamento processato", actor: "Gateway", auto: true, type: "process", detail: "Shopify gestisce il pagamento in modo sicuro. In caso di carta scaduta o metodo non valido, il sistema invia notifiche automatiche al cliente invitandolo ad aggiornare i dati. Dopo i tentativi falliti, l'abbonamento viene sospeso e il gestionale LP riceve notifica immediata." },
+      { label: "Account creato e credenziali inviate", actor: "Sistema LP", auto: true, type: "process", detail: "La piattaforma LP genera automaticamente le credenziali di accesso e invia un'email di benvenuto con istruzioni di onboarding. Zero intervento manuale del team LP. Le credenziali permettono l'accesso all'app e a tutti i servizi acquistati." },
+      { label: "Cliente attiva App e servizi", actor: "Cliente", auto: false, type: "process", detail: "Il cliente accede con le credenziali ricevute e scarica l'app iOS o Android. Tutti i servizi attivi sono visibili dalla dashboard personale. Aggiornamento o cambio piano avviene sempre tramite il Marketplace, mai dall'app." },
+      { label: "Pagamento fallito: accesso sospeso", actor: "Sistema LP", auto: true, type: "process", detail: "Se il pagamento non va a buon fine (carta scaduta, fondi insufficienti, cambio carta), il gestionale LP viene notificato automaticamente e blocca l'accesso al cliente. Il cliente riceve un messaggio che lo invita a contattare l'assistenza per ripristinare il servizio.\n\n⚠️ Importante: il rinnovo e la gestione del pagamento avvengono esclusivamente tramite lo shop digitale LP — mai in-app." },
+      { label: "Revenue ricorrente generata", actor: "LP", auto: true, type: "end", detail: "Ogni abbonamento attivo genera revenue prevedibile e pianificabile. La scalabilità è illimitata: 1.000 nuovi clienti non richiedono 1.000 operatori. I pagamenti falliti vengono gestiti automaticamente senza intervento del team." },
+    ],
+  },
+  {
+    id: "reseller", label: "Canale Reseller", icon: "person2", color: "#30D158",
+    flow: [
+      { label: "Reseller presenta LP al cliente", actor: "Reseller", auto: false, type: "start", detail: "Il reseller svolge un unico compito: presentare Lotus Pecas al potenziale cliente. Non gestisce installazioni, configurazioni né supporto tecnico. Tutto il resto è automatizzato dalla piattaforma LP." },
+      { label: "Condivide codice referral univoco", actor: "Reseller", auto: false, type: "process", detail: "Ogni reseller riceve un codice referral univoco e tracciabile su Shopify. Il codice viene inserito dal cliente nel checkout, attivando l'attribuzione automatica della commissione. LP può creare shop digitali dedicati anche ai reseller stessi (servizio a pagamento: setup + canone annuale)." },
+      { label: "Cliente acquista sul Marketplace", actor: "Cliente", auto: false, type: "process", detail: "Il cliente procede autonomamente all'acquisto sul Marketplace LP, inserendo il codice referral del reseller nel campo dedicato al checkout. Nessun intervento del reseller è necessario dopo questo punto." },
+      { label: "Codice referral rilevato dal backend", actor: "Shopify", auto: true, type: "process", detail: "Il backend Shopify riconosce automaticamente il codice referral e collega l'acquisto al reseller corrispondente. Il tracciamento è in tempo reale e consultabile dal pannello di controllo." },
+      { label: "Fee 30% calcolata e attribuita", actor: "Sistema LP", auto: true, type: "process", detail: "La fee del 30% è deliberatamente sotto il mercato (standard 35–40%) perché il reseller non esegue installazioni né configurazioni. Il modello è sostenibile: il reseller incassa una revenue passiva ricorrente senza ulteriori azioni dopo l'acquisizione del cliente." },
+      { label: "Commissione liquidata al reseller", actor: "Sistema LP", auto: true, type: "end", detail: "Il pagamento avviene automaticamente ogni mese/anno tramite il sistema di codici referral su Shopify. Zero dispute, zero intervento manuale, trasparenza totale: ogni attore — LP, reseller, cliente — vede in tempo reale cosa gli spetta." },
+    ],
+  },
+  {
+    id: "shop", label: "Creazione Shop", icon: "bag", color: "#FF9F0A",
+    flow: [
+      { label: "Richiesta negozio digitale", actor: "Cliente / Reseller", auto: false, type: "start", detail: "LP può creare shop digitali sia per clienti finali che per reseller stessi. Il servizio è opzionale e a pagamento: include setup iniziale e canone annuale di assistenza. Crea un ecosistema digitale chiuso con switching cost elevato." },
+      { label: "Preventivo setup + canone annuale", actor: "LP Team", auto: false, type: "process", detail: "Il costo di setup varia da €200 a €500 base. Le customizzazioni extra vengono fatturate separatamente come leva di upselling. Il canone annuale copre assistenza, aggiornamenti e supporto tecnico continuativo." },
+      { label: "Costruzione negozio Shopify Partner", actor: "LP Team", auto: false, type: "process", detail: "LP utilizza un template standard uguale per tutti: rapido, coerente e scalabile. La costruzione avviene dall'account Partner Shopify di LP. Le customizzazioni aggiuntive vengono fatturate separatamente." },
+      { label: "Caricamento servizi, prodotti e magazzino", actor: "LP Team", auto: false, type: "process", detail: "Servizi digitali, prodotti fisici, prezzi e bundle vengono caricati e collegati al magazzino del gestionale LP tramite integrazione nativa. Shopify gestisce LDV, etichette e tracciamento consegne. Il flusso resi è completamente digitale, zero carta." },
+      { label: "Aggiornamento piano: gestione pro-rata", actor: "Sistema LP", auto: true, type: "process", detail: "Per abbonamenti mensili il cambio è immediato. Per gli annuali il sistema calcola automaticamente un pro-rata.\n\nEsempio: Piano €120/anno, upgrade dopo 6 mesi → credito residuo €60 → nuovo piano €200/anno con primo pagamento €140.\n\nPassaggi:\n1. Calcola credito: prezzo annuale ÷ 365 × giorni rimanenti\n2. Applica sconto una tantum sul primo pagamento del nuovo piano\n3. Cancella il vecchio abbonamento dopo aver attivato il nuovo" },
+      { label: "Negozio consegnato al cliente", actor: "LP → Cliente", auto: false, type: "process", detail: "Il negozio digitale viene formalmente ceduto al cliente finale. Da questo momento il cliente gestisce in autonomia il proprio shop, con LP disponibile per assistenza tramite il canone annuale." },
+      { label: "Cliente attiva abbonamento Shopify", actor: "Cliente", auto: false, type: "process", detail: "Il cliente sceglie il piano Shopify più adatto (es. Basic ~€32/mese) e paga direttamente a Shopify. LP non interviene in questa transazione." },
+      { label: "Fee 20% ricorrente incassata da LP", actor: "Shopify Partner", auto: true, type: "end", detail: "Tramite Shopify Partners, LP incassa automaticamente il 20% dell'abbonamento mensile/annuale di ogni cliente.\n\n• 10 clienti attivi → ~€64/mese passivi\n• 50 clienti attivi → ~€320/mese passivi\n• 100 clienti attivi → ~€640/mese passivi\n\nOgni negozio costruito oggi è una rendita pluriennale. L'integrazione con il gestionale LP crea un ecosistema difficile da abbandonare." },
+    ],
+  },
+  {
+    id: "warehouse", label: "Magazzino", icon: "box", color: "#BF5AF2",
+    flow: [
+      { label: "Ordine ricevuto dal Marketplace", actor: "Sistema", auto: true, type: "start", detail: "Ogni acquisto sul Marketplace LP (o sugli shop dei clienti) genera automaticamente un ordine nel sistema gestionale. Il flusso è completamente tracciato dall'origine alla consegna finale." },
+      { label: "Inventario aggiornato in tempo reale", actor: "Gestionale LP", auto: true, type: "process", detail: "Il magazzino di LP e dei clienti finali è sincronizzato con il gestionale: stock scalato immediatamente, disponibilità aggiornata su tutti i canali, visione unificata di acquisti, vendite, resi e annulli per ogni mercato attivo." },
+      { label: "Notifiche per scorte basse", actor: "Sistema", auto: true, type: "process", detail: "Quando un prodotto raggiunge la soglia minima configurata, il sistema invia automaticamente notifiche agli amministratori via email e dashboard. Le soglie sono personalizzabili per singolo prodotto o categoria. Il sistema distingue tra avviso anticipato (es. 20 unità) e soglia critica (es. 5 unità)." },
+      { label: "Automazioni riordino: approvazione manuale", actor: "Gestionale LP", auto: false, type: "process", detail: "Quando lo stock scende sotto soglia, il sistema prepara automaticamente una proposta d'ordine al fornitore preferito con quantità suggerita.\n\nL'ordine NON viene inviato automaticamente: richiede approvazione manuale del team LP prima dell'invio definitivo al fornitore. Questo garantisce controllo totale su ogni acquisto." },
+      { label: "LDV ed etichetta generati", actor: "Shopify", auto: true, type: "process", detail: "Shopify genera automaticamente la lettera di vettura (LDV), l'etichetta di spedizione e attiva il tracciamento della consegna. Il cliente riceve un link di tracking in tempo reale." },
+      { label: "Notifica spedizione inviata al cliente", actor: "Sistema", auto: true, type: "process", detail: "Il cliente riceve automaticamente una notifica email/push con dettagli della spedizione e link di tracciamento. Gli aggiornamenti di stato vengono inviati ad ogni cambio di status del pacco." },
+      { label: "Consegna confermata, fattura emessa", actor: "Gestionale", auto: true, type: "process", detail: "Al momento della conferma di consegna, il gestionale chiude automaticamente l'ordine ed emette la fattura. Il processo è paperless e conforme ai requisiti fiscali." },
+      {
+        label: "Reso gestito digitalmente", actor: "Cliente", auto: false, type: "process",
+        detail: "I resi su Shopify seguono un processo strutturato e completamente digitale.\n\nProcesso base:\n1. Il cliente richiede il reso dalla pagina del suo ordine\n2. LP riceve la richiesta nell'admin Shopify: può approvarla, rifiutarla o proporre un cambio\n3. Se approvato, LP genera un'etichetta di reso e invia le istruzioni al cliente\n4. Alla ricezione dell'articolo, LP elabora il rimborso e aggiorna l'inventario automaticamente\n\nElementi configurabili:\n• Politica di reso: termini, tempistiche e condizioni nelle impostazioni del negozio\n• Metodi di rimborso: sul metodo di pagamento originale, buono regalo o cambio prodotto\n• Gestione inventario: gli articoli restituiti vengono riassegnati automaticamente alla sede scelta\n• Etichette di spedizione: generabili direttamente da Shopify (disponibilità varia per paese)"
+      },
+      { label: "Dashboard multi-paese aggiornata", actor: "LP Dashboard", auto: true, type: "end", detail: "La dashboard unifica in tempo reale acquisti, vendite, resi e annulli per LP e per tutti i clienti finali. Supporta operatività multi-paese: gli acquisti possono essere gestiti da più mercati simultaneamente, senza limiti geografici." },
+    ],
+  },
+  {
+    id: "support", label: "Assistenza", icon: "chat", color: "#FF6B6B",
+    flow: [
+      { label: "Primo contatto: chat Inbox attiva", actor: "Cliente", auto: false, type: "start", detail: "Shopify Inbox è attivo gratuitamente su tutte le pagine del negozio: l'icona chat è visibile in basso a destra su ogni pagina. Il cliente può avviare una conversazione in qualsiasi momento, senza uscire dal sito. L'assistenza è un servizio di primo livello incluso nel pacchetto LP." },
+      { label: "Risposta automatica + FAQ predefinite", actor: "Shopify Inbox", auto: true, type: "process", detail: "All'apertura della chat, il cliente riceve un messaggio automatico di benvenuto. Le FAQ predefinite coprono le domande più comuni: spedizioni, resi, attivazione servizi, accesso all'account. Il cliente trova risposta immediata senza attendere un operatore umano." },
+      { label: "Shopify Magic AI suggerisce risposte", actor: "AI (integrata)", auto: true, type: "process", detail: "Shopify Magic è l'AI integrata in Inbox: gratuita, già inclusa, basta attivarla nelle impostazioni.\n\nFunzionalità:\n• Suggerisce risposte contestuali basate sulla conversazione in corso\n• Analizza l'ordine del cliente per risposte personalizzate\n• Aiuta il team LP a rispondere più velocemente senza app esterne\n• Non sostituisce l'operatore — lo supporta con suggerimenti in tempo reale" },
+      { label: "Escalation a operatore umano LP", actor: "Team LP", auto: false, type: "process", detail: "Se le FAQ o l'AI non risolvono il problema, il sistema notifica il team LP per la presa in carico manuale. Il team gestisce la conversazione da app mobile o desktop. Shopify Inbox si integra con ordini e prodotti: l'operatore vede il contesto completo del cliente (ordini, abbonamenti, storico) durante la chat." },
+      { label: "Risoluzione e follow-up automatico", actor: "Sistema", auto: true, type: "end", detail: "Dopo la chiusura della chat, il sistema invia automaticamente un'email di follow-up al cliente con riepilogo della conversazione e link utili (ordini, policy resi, FAQ).\n\nIl team LP ha accesso a statistiche complete: tempi di risposta, volumi, argomenti più frequenti — utili per migliorare continuamente il servizio e decidere se strutturare livelli di assistenza a pagamento in futuro." },
+    ],
+  },
+  {
+    id: "saas", label: "Integrazioni SaaS", icon: "grid", color: "#FF9F0A",
+    flow: [
+      {
+        label: "Logica di pricing: costo → valore → margine", actor: "Strategia LP", auto: false, type: "start",
+        detail: "Ogni integrazione con un servizio terzo ha un costo per LP. La logica è semplice e difendibile:\n\nPrezzo LP = Costo terzi + Margine LP + Valore innovazione\n\n• Il cliente non gestisce fornitori multipli: paga una sola quota a LP\n• Il ricarico remunera l'integrazione, il supporto e la R&D\n• Più clienti = costo marginale calante = margine percentuale crescente\n\nOgni costo è giustificato da un beneficio misurabile per il cliente. La trasparenza di questa logica è essa stessa un vantaggio competitivo."
+      },
+      {
+        label: "Prenotazione online", actor: "SaaS Partner", auto: false, type: "process",
+        detail: "Integrazione di un sistema di prenotazione online direttamente nel gestionale LP e nel Marketplace.\n\nFunzionalità:\n• Calendario prenotazioni in tempo reale\n• Conferme e reminder automatici via email/SMS\n• Sincronizzazione con il gestionale LP (clienti, disponibilità, storico)\n• Visibile e prenotabile direttamente dallo shop digitale del cliente\n\nModello pricing: LP ricarica il costo del servizio SaaS + margine. Il cliente percepisce valore aggiunto senza gestire un fornitore separato."
+      },
+      {
+        label: "WhatsApp Business API", actor: "SaaS Partner", auto: false, type: "process",
+        detail: "Integrazione della messaggistica WhatsApp per comunicazioni commerciali, notifiche ordini e assistenza clienti.\n\nCasi d'uso:\n• Notifiche automatiche: conferma ordine, spedizione, consegna\n• Comunicazioni marketing: offerte, promozioni, aggiornamenti\n• Assistenza clienti: canale aggiuntivo oltre alla chat Inbox\n• Reminder prenotazioni\n\nNota: WhatsApp Business API ha un costo per conversazione (modello Meta). LP ingloba questo costo nel pacchetto servizi, aggiungendo margine e semplificando la gestione per il cliente."
+      },
+      {
+        label: "Agenti AI per il gestionale", actor: "SaaS Partner", auto: true, type: "process",
+        detail: "Integrazione di agenti AI conversazionali collegati direttamente al gestionale LP.\n\nCapacità:\n• Gestione clienti: ricerca, storico acquisti, aggiornamento dati\n• Magazzino: verifica stock, riordini, movimenti\n• Ordinazione prodotti o trattamenti via chat/voce\n• Prenotazioni: creazione, modifica, cancellazione\n• Report e statistiche su richiesta in linguaggio naturale\n\nL'agente AI diventa un'interfaccia intelligente al gestionale, accessibile da qualsiasi dispositivo. Alto valore percepito, forte differenziazione competitiva."
+      },
+      {
+        label: "Fiscalità digitale (scontrino elettronico)", actor: "SaaS Partner", auto: true, type: "process",
+        detail: "Soluzione di fiscalità digitale integrata nell'app LP per iOS e Android — senza hardware fiscale, senza tecnici.\n\nFunzionamento:\n• Il cliente scarica l'app su qualsiasi tablet\n• Attiva le credenziali Agenzia delle Entrate (AdE)\n• Inizia a emettere scontrini fiscali digitali immediatamente\n\nVantaggi:\n• Zero hardware obbligatorio (registratore di cassa fisico non necessario)\n• Zero attesa per installazione o configurazione\n• Aggiornamenti automatici in caso di variazioni normative\n• Compatibile iOS e Android\n\nStrategia: complementa l'offerta digitale LP con un servizio ad alto valore, difficilmente replicabile da competitor tradizionali."
+      },
+      {
+        label: "Fatturazione elettronica", actor: "SaaS Partner", auto: true, type: "process",
+        detail: "Integrazione del sistema di fatturazione elettronica B2B e B2C direttamente nel gestionale LP.\n\nFunzionalità:\n• Emissione fatture elettroniche XML (formato SDI)\n• Invio automatico allo SDI (Sistema di Interscambio)\n• Conservazione digitale a norma\n• Riconciliazione automatica con ordini Shopify\n• Gestione note di credito e resi\n\nIl cliente non deve usare software separati: tutto avviene dentro l'ecosistema LP. LP ricarica il costo del servizio SaaS aggiungendo margine e valore di integrazione."
+      },
+      {
+        label: "Revenue da servizi SaaS integrati", actor: "LP", auto: true, type: "end",
+        detail: "Ogni integrazione SaaS genera un flusso di revenue aggiuntivo e ricorrente per LP.\n\nModello:\n• LP paga il costo del servizio al provider SaaS\n• LP fattura al cliente: costo SaaS + margine LP\n• Il margine remunera l'integrazione, il supporto e la R&D\n• Più clienti usano il servizio = maggiore potere negoziale con il provider = costo marginale calante\n\nRisultato: ogni servizio terzo diventa una leva di margine, non un costo. Il cliente paga meno di quanto pagherebbe gestendo il fornitore in autonomia. LP guadagna sulla differenza."
+      },
+    ],
+  },
+];
+
+// ── Build translations ────────────────────────────────────────────────────────
+const translate = (branches, overrides) =>
+  branches.map((b, bi) => ({
+    ...b,
+    label: overrides.labels[bi],
+    flow: b.flow.map((s, si) => ({
+      ...s,
+      label: overrides.flow[bi][si].label,
+      actor: overrides.flow[bi][si].actor,
+      detail: overrides.flow[bi][si].detail,
+    })),
+  }));
+
+const EN_OVERRIDES = {
+  labels: ["Direct Sales", "Reseller Channel", "Shop Creation", "Warehouse", "Support", "SaaS Integrations"],
+  flow: [
+    [
+      { label: "Customer accesses the Marketplace", actor: "Customer", detail: "The customer visits the LP Marketplace for the first time. If they don't have an account yet, they must register and create their personal profile before proceeding with any purchase. Registration is free and takes just a few minutes." },
+      { label: "Selects product, bundle or subscription", actor: "Marketplace", detail: "The catalogue includes POS devices, iOS/Android apps, full bundles and services. Subscriptions are available monthly or annually. Plan changes always go through the LP Marketplace — never through the installed app." },
+      { label: "Checkout: recurring or one-time", actor: "Shopify", detail: "At checkout the customer chooses between: recurring payment (monthly or annual subscription with automatic renewal) or one-time purchase for physical products or lifetime licences." },
+      { label: "Payment processed", actor: "Gateway", detail: "Shopify processes the payment securely. If the card is expired or invalid, the system sends automatic notifications. After failed attempts, the subscription is suspended and the LP management system is immediately notified." },
+      { label: "Account created and credentials sent", actor: "LP System", detail: "The LP platform automatically generates access credentials and sends a welcome email with onboarding instructions. Zero manual effort from the LP team." },
+      { label: "Customer activates App and services", actor: "Customer", detail: "The customer logs in with the received credentials and downloads the iOS or Android app. All active services are visible from the personal dashboard. Plan changes always go through the Marketplace, never from the app." },
+      { label: "Payment failed: access suspended", actor: "LP System", detail: "If payment fails (expired card, insufficient funds, card change), the LP management system is automatically notified and blocks customer access. The customer receives a message asking them to contact support to restore the service.\n\n⚠️ Important: renewals and payment management happen exclusively through the LP digital shop — never in-app." },
+      { label: "Recurring revenue generated", actor: "LP", detail: "Every active subscription generates predictable, plannable revenue. Scalability is unlimited: 1,000 new customers don't require 1,000 operators." },
+    ],
+    [
+      { label: "Reseller introduces LP to the customer", actor: "Reseller", detail: "The reseller has one single task: introduce Lotus Pecas to the potential customer. No installations, configurations or technical support required." },
+      { label: "Shares unique referral code", actor: "Reseller", detail: "Each reseller receives a unique referral code trackable on Shopify. The customer enters it at checkout, triggering automatic attribution. LP can also create dedicated digital shops for resellers (paid service)." },
+      { label: "Customer purchases on Marketplace", actor: "Customer", detail: "The customer proceeds independently to purchase on the LP Marketplace, entering the reseller's referral code at checkout." },
+      { label: "Referral code detected by backend", actor: "Shopify", detail: "The Shopify backend automatically recognises the referral code and links the purchase to the corresponding reseller. Tracking is real-time." },
+      { label: "30% fee calculated and attributed", actor: "LP System", detail: "The 30% fee is deliberately below market (standard 35–40%) because the reseller handles no installations. The reseller earns passive recurring revenue with no further actions after customer acquisition." },
+      { label: "Commission paid to reseller", actor: "LP System", detail: "Payment happens automatically every month/year via the referral code system. Zero disputes, zero manual intervention, full transparency for every actor." },
+    ],
+    [
+      { label: "Digital shop request", actor: "Customer / Reseller", detail: "LP can create digital shops for both end customers and resellers. Optional paid service: setup + annual maintenance fee. Creates a closed digital ecosystem with high switching costs." },
+      { label: "Setup quote + annual fee", actor: "LP Team", detail: "Setup cost from €200 to €500 base. Extra customisations billed separately as upselling. Annual fee covers assistance, updates and technical support." },
+      { label: "Shopify Partner shop built", actor: "LP Team", detail: "LP uses a standard template for all shops: fast, consistent and scalable. Built from LP's Shopify Partner account. Additional customisations billed separately." },
+      { label: "Services, products and inventory uploaded", actor: "LP Team", detail: "Digital services, physical products, prices and bundles loaded and connected to the LP management system via native integration. Shopify handles delivery notes, labels and tracking. Returns flow fully digital." },
+      { label: "Plan upgrade: pro-rata management", actor: "LP System", detail: "For monthly subscriptions: immediate change. For annual subscriptions the system automatically calculates a pro-rata.\n\nExample: €120/year plan, upgrade after 6 months → €60 credit → new €200/year plan with first payment €140.\n\nSteps:\n1. Calculate credit: annual price ÷ 365 × remaining days\n2. Apply one-time discount on first payment of new plan\n3. Cancel old subscription after activating the new one" },
+      { label: "Shop delivered to customer", actor: "LP → Customer", detail: "The digital shop is formally handed over to the end customer. From this point the customer manages their own shop independently, with LP available for support via the annual fee." },
+      { label: "Customer activates Shopify subscription", actor: "Customer", detail: "The customer chooses the most suitable Shopify plan (e.g. Basic ~€32/month) and pays Shopify directly." },
+      { label: "20% recurring fee collected by LP", actor: "Shopify Partner", detail: "Via Shopify Partners, LP automatically earns 20% of each customer's monthly/annual subscription.\n\n• 10 active customers → ~€64/month passive\n• 50 active customers → ~€320/month passive\n• 100 active customers → ~€640/month passive\n\nEvery shop built today is a multi-year revenue stream." },
+    ],
+    [
+      { label: "Order received from Marketplace", actor: "System", detail: "Every purchase on the LP Marketplace (or customer shops) automatically generates an order in the management system. Fully tracked from origin to final delivery." },
+      { label: "Inventory updated in real time", actor: "LP Management", detail: "LP's and customers' inventory is synchronised: stock deducted immediately, availability updated across all channels, unified view of purchases, sales, returns and cancellations for every active market." },
+      { label: "Low stock notifications", actor: "System", detail: "When a product reaches the configured minimum threshold, the system automatically sends notifications to administrators via email and dashboard. Thresholds are customisable per product or category. The system distinguishes between an early warning and a critical threshold." },
+      { label: "Reorder automation: manual approval", actor: "LP Management", detail: "When stock drops below threshold, the system automatically prepares a purchase proposal to the preferred supplier with suggested quantity.\n\nThe order is NOT sent automatically: it requires manual approval from the LP team before final submission. This guarantees full control over every purchase." },
+      { label: "Delivery note and label generated", actor: "Shopify", detail: "Shopify automatically generates the delivery note, shipping label and activates delivery tracking. The customer receives a real-time tracking link." },
+      { label: "Shipping notification sent to customer", actor: "System", detail: "The customer automatically receives an email/push notification with shipment details and tracking link. Status updates are sent at every package status change." },
+      { label: "Delivery confirmed, invoice issued", actor: "Management", detail: "Upon delivery confirmation, the management system automatically closes the order and issues the invoice. Fully paperless and fiscally compliant." },
+      { label: "Return managed digitally", actor: "Customer", detail: "Returns on Shopify follow a structured, fully digital process.\n\nBase process:\n1. Customer requests return from their order page\n2. LP receives the request in Shopify admin: can approve, reject or propose an exchange\n3. If approved, LP generates a return label and sends instructions to the customer\n4. Upon receiving the item, LP processes the refund and automatically updates inventory\n\nConfigurable elements:\n• Return policy: terms, timelines and conditions in store settings\n• Refund methods: original payment method, gift card or product exchange\n• Inventory management: returned items automatically reassigned to chosen location\n• Shipping labels: generatable directly from Shopify (availability varies by country)" },
+      { label: "Multi-country dashboard updated", actor: "LP Dashboard", detail: "The dashboard unifies purchases, sales, returns and cancellations for LP and all end customers in real time. Supports multi-country operations simultaneously." },
+    ],
+    [
+      { label: "First contact: Inbox chat active", actor: "Customer", detail: "Shopify Inbox is active for free on all store pages: the chat icon is visible bottom-right on every page. The customer can start a conversation at any time without leaving the site. Support is a first-level service included in the LP package." },
+      { label: "Automatic reply + predefined FAQs", actor: "Shopify Inbox", detail: "When the chat opens, the customer receives an automatic welcome message. Predefined FAQs cover the most common questions: shipping, returns, service activation, account access. The customer gets an immediate answer without waiting for a human operator." },
+      { label: "Shopify Magic AI suggests replies", actor: "AI (integrated)", detail: "Shopify Magic is the AI integrated in Inbox: free, already included, just activate it in settings.\n\nFeatures:\n• Suggests contextual replies based on the ongoing conversation\n• Analyses the customer's order for personalised responses\n• Helps the LP team respond faster without external apps\n• Does not replace the operator — supports them with real-time suggestions" },
+      { label: "Escalation to human LP operator", actor: "LP Team", detail: "If FAQs or AI don't resolve the issue, the system notifies the LP team for manual handling. The team manages the conversation from mobile or desktop app. Shopify Inbox integrates with orders and products: the operator sees the customer's full context (orders, subscriptions, history) during the chat." },
+      { label: "Resolution and automatic follow-up", actor: "System", detail: "After the chat closes, the system automatically sends a follow-up email to the customer with a conversation summary and useful links (orders, return policy, FAQ).\n\nThe LP team has access to complete statistics: response times, volumes, most frequent topics — useful for continuously improving the service." },
+    ],
+    [
+      { label: "Pricing logic: cost → value → margin", actor: "LP Strategy", detail: "Every third-party integration has a cost for LP. The logic is simple and defensible:\n\nLP Price = Third-party cost + LP margin + Innovation value\n\n• The customer doesn't manage multiple suppliers: pays one fee to LP\n• The markup remunerates integration, support and R&D\n• More customers = decreasing marginal cost = growing percentage margin\n\nEvery cost is justified by a measurable benefit for the customer. The transparency of this logic is itself a competitive advantage." },
+      { label: "Online booking", actor: "SaaS Partner", detail: "Integration of an online booking system directly in the LP management system and Marketplace.\n\nFeatures:\n• Real-time booking calendar\n• Automatic confirmations and reminders via email/SMS\n• Sync with LP management system (customers, availability, history)\n• Bookable directly from the customer's digital shop\n\nPricing model: LP marks up the SaaS cost + margin. The customer perceives added value without managing a separate supplier." },
+      { label: "WhatsApp Business API", actor: "SaaS Partner", detail: "WhatsApp messaging integration for commercial communications, order notifications and customer support.\n\nUse cases:\n• Automatic notifications: order confirmation, shipping, delivery\n• Marketing communications: offers, promotions, updates\n• Customer support: additional channel alongside Inbox chat\n• Booking reminders\n\nNote: WhatsApp Business API has a per-conversation cost (Meta model). LP incorporates this cost into the service package, adding margin and simplifying management for the customer." },
+      { label: "AI agents for management system", actor: "SaaS Partner", detail: "Integration of conversational AI agents connected directly to the LP management system.\n\nCapabilities:\n• Customer management: search, purchase history, data updates\n• Warehouse: stock check, reorders, movements\n• Product or treatment ordering via chat/voice\n• Bookings: creation, modification, cancellation\n• Reports and statistics on request in natural language\n\nThe AI agent becomes an intelligent interface to the management system, accessible from any device. High perceived value, strong competitive differentiation." },
+      { label: "Digital tax compliance (e-receipt)", actor: "SaaS Partner", detail: "Digital tax solution integrated in the LP app for iOS and Android — no fiscal hardware, no technicians.\n\nHow it works:\n• Customer downloads the app on any tablet\n• Activates Italian Tax Authority (AdE) credentials\n• Starts issuing digital fiscal receipts immediately\n\nBenefits:\n• No mandatory hardware (no physical cash register needed)\n• No waiting for installation or configuration\n• Automatic updates for regulatory changes\n• Compatible iOS and Android\n\nStrategy: complements LP's digital offering with a high-value service that traditional competitors cannot easily replicate." },
+      { label: "Electronic invoicing", actor: "SaaS Partner", detail: "Electronic invoicing integration (B2B and B2C) directly in the LP management system.\n\nFeatures:\n• Electronic invoice issuance in XML format (SDI)\n• Automatic transmission to SDI (Interchange System)\n• Digital storage compliant with regulations\n• Automatic reconciliation with Shopify orders\n• Credit notes and returns management\n\nThe customer doesn't need separate software: everything happens inside the LP ecosystem." },
+      { label: "Revenue from integrated SaaS services", actor: "LP", detail: "Each SaaS integration generates an additional, recurring revenue stream for LP.\n\nModel:\n• LP pays the SaaS provider cost\n• LP invoices the customer: SaaS cost + LP margin\n• The margin remunerates integration, support and R&D\n• More customers using the service = greater negotiating power with the provider = decreasing marginal cost\n\nResult: every third-party service becomes a margin lever, not a cost. The customer pays less than they would managing the supplier independently." },
+    ],
+  ],
+};
+
+const DE_OVERRIDES = {
+  labels: ["Direktverkauf", "Reseller-Kanal", "Shop-Erstellung", "Lager", "Kundenservice", "SaaS-Integrationen"],
+  flow: [
+    [
+      { label: "Kunde besucht den Marketplace", actor: "Kunde", detail: "Der Kunde besucht den LP-Marketplace zum ersten Mal. Falls noch kein Konto vorhanden, muss er sich registrieren und ein persönliches Profil erstellen. Die Registrierung ist kostenlos." },
+      { label: "Wählt Produkt, Bundle oder Abo", actor: "Marketplace", detail: "Der Katalog umfasst POS-Geräte, iOS/Android-Apps, vollständige Bundles und Dienste. Abonnements monatlich oder jährlich. Planänderungen immer über den LP-Marketplace — nie über die installierte App." },
+      { label: "Checkout: wiederkehrend oder einmalig", actor: "Shopify", detail: "Der Kunde wählt zwischen: wiederkehrender Zahlung (monatliches oder jährliches Abo mit automatischer Verlängerung) oder Einmalkauf für physische Produkte oder Lizenzen." },
+      { label: "Zahlung verarbeitet", actor: "Gateway", detail: "Shopify verarbeitet die Zahlung sicher. Bei abgelaufener Karte sendet das System automatische Benachrichtigungen. Nach fehlgeschlagenen Versuchen wird das Abo gesperrt und das LP-System sofort benachrichtigt." },
+      { label: "Konto erstellt, Zugangsdaten gesendet", actor: "LP System", detail: "Die LP-Plattform generiert automatisch Zugangsdaten und sendet eine Willkommens-E-Mail mit Onboarding-Anweisungen. Kein manueller Aufwand für das LP-Team." },
+      { label: "Kunde aktiviert App und Dienste", actor: "Kunde", detail: "Der Kunde meldet sich an und lädt die iOS- oder Android-App herunter. Alle aktiven Dienste im persönlichen Dashboard sichtbar. Planänderungen immer über den Marketplace, nie über die App." },
+      { label: "Zahlung fehlgeschlagen: Zugang gesperrt", actor: "LP System", detail: "Bei Zahlungsausfall wird das LP-System automatisch benachrichtigt und sperrt den Kundenzugang. Der Kunde wird aufgefordert, den Support zu kontaktieren.\n\n⚠️ Wichtig: Verlängerungen erfolgen ausschließlich über den LP-Digitalshop — nie in der App." },
+      { label: "Wiederkehrende Einnahmen generiert", actor: "LP", detail: "Jedes aktive Abonnement generiert planbare Einnahmen. Unbegrenzte Skalierbarkeit: 1.000 neue Kunden erfordern keine 1.000 Mitarbeiter." },
+    ],
+    [
+      { label: "Reseller stellt LP vor", actor: "Reseller", detail: "Der Reseller hat nur eine Aufgabe: Lotus Pecas dem potenziellen Kunden vorstellen. Keine Installationen, Konfigurationen oder technischer Support erforderlich." },
+      { label: "Teilt einzigartigen Referral-Code", actor: "Reseller", detail: "Jeder Reseller erhält einen einzigartigen Referral-Code. Der Kunde gibt ihn beim Checkout ein, wodurch die automatische Zuweisung ausgelöst wird." },
+      { label: "Kunde kauft im Marketplace", actor: "Kunde", detail: "Der Kunde kauft selbstständig im LP-Marketplace und gibt den Referral-Code beim Checkout ein." },
+      { label: "Referral-Code vom Backend erkannt", actor: "Shopify", detail: "Das Shopify-Backend erkennt den Referral-Code automatisch und verknüpft den Kauf mit dem entsprechenden Reseller." },
+      { label: "30% Provision berechnet", actor: "LP System", detail: "Die 30%-Gebühr liegt bewusst unter dem Marktstandard (35–40%), da der Reseller keine Installationen übernimmt. Passive wiederkehrende Einnahmen für den Reseller." },
+      { label: "Provision automatisch ausgezahlt", actor: "LP System", detail: "Zahlung automatisch jeden Monat/jedes Jahr über das Referral-Code-System. Keine Streitigkeiten, kein manueller Eingriff, vollständige Transparenz." },
+    ],
+    [
+      { label: "Anfrage digitaler Shop", actor: "Kunde / Reseller", detail: "LP erstellt Digitalshops für Endkunden und Reseller. Optionaler kostenpflichtiger Service: Setup + Jahresgebühr. Schafft ein geschlossenes Ökosystem mit hohen Wechselkosten." },
+      { label: "Angebot Setup + Jahresgebühr", actor: "LP Team", detail: "Setup-Kosten €200–€500 Basis. Zusatzanpassungen separat als Upselling-Hebel. Jahresgebühr deckt Support und Updates." },
+      { label: "Shopify-Partner-Shop aufgebaut", actor: "LP Team", detail: "LP verwendet ein einheitliches Standardtemplate: schnell, konsistent, skalierbar. Zusätzliche Anpassungen separat berechnet." },
+      { label: "Dienste, Produkte und Lager geladen", actor: "LP Team", detail: "Digitale Dienste, physische Produkte, Preise und Bundles über native Integration mit dem LP-System verbunden. Shopify verwaltet Lieferscheine und Etiketten." },
+      { label: "Plan-Upgrade: Pro-Rata-Berechnung", actor: "LP System", detail: "Monatliche Abos: sofortige Änderung. Jahresabos: automatische Pro-Rata-Berechnung.\n\nBeispiel: Plan €120/Jahr, Upgrade nach 6 Monaten → Guthaben €60 → neuer Plan €200/Jahr, erste Zahlung €140.\n\nSchritte:\n1. Guthaben berechnen: Jahrespreis ÷ 365 × verbleibende Tage\n2. Einmaligen Rabatt auf erste Zahlung anwenden\n3. Altes Abo nach Aktivierung des neuen kündigen" },
+      { label: "Shop an Kunden übergeben", actor: "LP → Kunde", detail: "Der Shop wird formell an den Endkunden übergeben. Der Kunde verwaltet seinen Shop selbstständig, LP steht via Jahresgebühr zur Verfügung." },
+      { label: "Kunde aktiviert Shopify-Abo", actor: "Kunde", detail: "Der Kunde wählt den passenden Shopify-Plan (z.B. Basic ~€32/Monat) und zahlt direkt an Shopify." },
+      { label: "20% wiederkehrende Gebühr für LP", actor: "Shopify Partner", detail: "Über Shopify Partners erhält LP automatisch 20% des Abonnements jedes Kunden.\n\n• 10 Kunden → ~€64/Monat passiv\n• 50 Kunden → ~€320/Monat passiv\n• 100 Kunden → ~€640/Monat passiv" },
+    ],
+    [
+      { label: "Bestellung eingegangen", actor: "System", detail: "Jeder Kauf generiert automatisch eine Bestellung im Verwaltungssystem. Vollständig nachverfolgbar von Ursprung bis Lieferung." },
+      { label: "Inventar in Echtzeit aktualisiert", actor: "LP Verwaltung", detail: "Lager von LP und Endkunden synchronisiert: sofortiger Bestandsabzug, aktualisierte Verfügbarkeit auf allen Kanälen." },
+      { label: "Benachrichtigungen bei niedrigem Bestand", actor: "System", detail: "Bei Unterschreitung der konfigurierten Mindestschwelle sendet das System automatisch Benachrichtigungen via E-Mail und Dashboard. Schwellenwerte pro Produkt oder Kategorie konfigurierbar." },
+      { label: "Bestellautomatisierung: manuelle Genehmigung", actor: "LP Verwaltung", detail: "Bei Unterschreitung bereitet das System einen Bestellvorschlag vor. Die Bestellung wird NICHT automatisch gesendet — erfordert manuelle Genehmigung des LP-Teams." },
+      { label: "Lieferschein und Etikett erstellt", actor: "Shopify", detail: "Shopify generiert automatisch Lieferschein, Versandetikett und aktiviert die Sendungsverfolgung." },
+      { label: "Versandbenachrichtigung gesendet", actor: "System", detail: "Der Kunde erhält automatisch eine E-Mail/Push-Benachrichtigung mit Versanddetails und Tracking-Link." },
+      { label: "Lieferung bestätigt, Rechnung erstellt", actor: "Verwaltung", detail: "Bei Lieferbestätigung schließt das System die Bestellung und stellt die Rechnung aus. Vollständig papierlos." },
+      { label: "Rückgabe digital verwaltet", actor: "Kunde", detail: "Rückgaben folgen einem strukturierten digitalen Prozess.\n\nBasisprozess:\n1. Kunde beantragt Rückgabe auf der Bestellseite\n2. LP erhält Anfrage im Shopify-Admin: genehmigen, ablehnen oder Tausch vorschlagen\n3. Bei Genehmigung: LP generiert Rücksendeaufkleber und sendet Anweisungen\n4. Nach Erhalt: LP verarbeitet Erstattung und aktualisiert Inventar automatisch\n\nKonfigurierbare Elemente:\n• Rückgaberichtlinie: Bedingungen in den Shop-Einstellungen\n• Erstattungsmethoden: Original-Zahlungsmethode, Gutschein oder Produkttausch\n• Inventarverwaltung: zurückgegebene Artikel automatisch dem gewählten Standort zugewiesen" },
+      { label: "Länderübergreifendes Dashboard aktualisiert", actor: "LP Dashboard", detail: "Das Dashboard vereint in Echtzeit Käufe, Verkäufe, Rückgaben und Stornierungen. Unterstützt Multi-Country-Betrieb." },
+    ],
+    [
+      { label: "Erstkontakt: Inbox-Chat aktiv", actor: "Kunde", detail: "Shopify Inbox ist auf allen Shop-Seiten kostenlos aktiv. Chat-Symbol unten rechts auf jeder Seite sichtbar. Der Kunde kann jederzeit eine Konversation starten. Erstklassiger Support im LP-Paket enthalten." },
+      { label: "Automatische Antwort + vordefinierte FAQs", actor: "Shopify Inbox", detail: "Beim Öffnen des Chats erhält der Kunde eine automatische Begrüßungsnachricht. Vordefinierte FAQs decken häufigste Fragen ab: Versand, Rückgaben, Dienst-Aktivierung, Kontozugang." },
+      { label: "Shopify Magic AI schlägt Antworten vor", actor: "KI (integriert)", detail: "Shopify Magic ist die in Inbox integrierte KI: kostenlos, bereits enthalten, in den Einstellungen aktivierbar.\n\nFunktionen:\n• Schlägt kontextbezogene Antworten vor\n• Analysiert die Bestellung des Kunden für personalisierte Antworten\n• Hilft dem LP-Team, schneller zu antworten\n• Ersetzt den Operator nicht — unterstützt ihn mit Echtzeit-Vorschlägen" },
+      { label: "Eskalation an menschlichen LP-Operator", actor: "LP Team", detail: "Wenn FAQs oder KI das Problem nicht lösen, benachrichtigt das System das LP-Team. Das Team verwaltet das Gespräch von der mobilen oder Desktop-App. Shopify Inbox integriert Bestellungen und Produkte: der Operator sieht den vollständigen Kundenkontext." },
+      { label: "Lösung und automatisches Follow-up", actor: "System", detail: "Nach dem Chat sendet das System automatisch eine Follow-up-E-Mail mit Gesprächszusammenfassung und nützlichen Links.\n\nDas LP-Team hat Zugang zu vollständigen Statistiken: Antwortzeiten, Volumina, häufigste Themen." },
+    ],
+    [
+      { label: "Preisstrategie: Kosten → Wert → Marge", actor: "LP Strategie", detail: "Jede Drittanbieter-Integration hat Kosten für LP. Die Logik ist einfach:\n\nLP-Preis = Drittanbieter-Kosten + LP-Marge + Innovationswert\n\n• Kunde verwaltet keine mehreren Anbieter: zahlt eine einzige Gebühr an LP\n• Der Aufschlag vergütet Integration, Support und F&E\n• Mehr Kunden = sinkende Grenzkosten = wachsende prozentuale Marge" },
+      { label: "Online-Buchung", actor: "SaaS Partner", detail: "Integration eines Online-Buchungssystems direkt in das LP-Verwaltungssystem.\n\nFunktionen:\n• Echtzeit-Buchungskalender\n• Automatische Bestätigungen und Erinnerungen per E-Mail/SMS\n• Synchronisation mit LP-Verwaltungssystem\n• Direkt aus dem Digitalshop des Kunden buchbar" },
+      { label: "WhatsApp Business API", actor: "SaaS Partner", detail: "WhatsApp-Messaging-Integration für Bestellbenachrichtigungen und Kundenservice.\n\nAnwendungsfälle:\n• Automatische Benachrichtigungen: Bestellbestätigung, Versand, Lieferung\n• Marketing-Kommunikation: Angebote, Aktionen\n• Kundensupport: zusätzlicher Kanal neben Inbox\n• Buchungserinnerungen" },
+      { label: "KI-Agenten für das Verwaltungssystem", actor: "SaaS Partner", detail: "Integration von konversationellen KI-Agenten direkt mit dem LP-Verwaltungssystem.\n\nFähigkeiten:\n• Kundenverwaltung: Suche, Kaufhistorie, Datenpflege\n• Lager: Bestandsprüfung, Nachbestellungen\n• Produkt- oder Behandlungsbestellung per Chat/Sprache\n• Buchungen: Erstellen, Ändern, Stornieren\n• Berichte auf Anfrage in natürlicher Sprache" },
+      { label: "Digitale Steuerpflicht (E-Bon)", actor: "SaaS Partner", detail: "Digitale Steuerlösung in der LP-App für iOS und Android — keine Kassenhardware, keine Techniker.\n\nFunktionsweise:\n• Kunde lädt App auf beliebiges Tablet herunter\n• Aktiviert Zugangsdaten der italienischen Steuerbehörde (AdE)\n• Beginnt sofort mit der Ausstellung digitaler Kassenbons\n\nVorteile:\n• Keine obligatorische Hardware\n• Keine Wartezeit für Installation\n• Automatische Updates bei Regulierungsänderungen" },
+      { label: "Elektronische Rechnungsstellung", actor: "SaaS Partner", detail: "Integration der elektronischen Rechnungsstellung (B2B und B2C) direkt in das LP-Verwaltungssystem.\n\nFunktionen:\n• Ausstellung elektronischer Rechnungen im XML-Format (SDI)\n• Automatische Übermittlung ans SDI\n• Normenkonforme digitale Aufbewahrung\n• Automatische Abstimmung mit Shopify-Bestellungen" },
+      { label: "Einnahmen aus SaaS-Diensten", actor: "LP", detail: "Jede SaaS-Integration generiert einen zusätzlichen, wiederkehrenden Einnahmenstrom.\n\nModell:\n• LP zahlt die SaaS-Anbieter-Kosten\n• LP stellt dem Kunden in Rechnung: SaaS-Kosten + LP-Marge\n• Mehr Kunden = größere Verhandlungsmacht = sinkende Grenzkosten\n\nErgebnis: Jeder Drittanbieter-Dienst wird zum Margenhebel, nicht zur Kostenstelle." },
+    ],
+  ],
+};
+
+const BRANCHES = {
+  IT: BRANCHES_IT,
+  EN: translate(BRANCHES_IT, EN_OVERRIDES),
+  DE: translate(BRANCHES_IT, DE_OVERRIDES),
+};
+
+// ─── ICONS ────────────────────────────────────────────────────────────────────
+const ICONS = {
+  storefront: c => <path d="M3 9.5V17h4v-4h6v4h4V9.5L12 4 3 9.5zm9 5.5h-2v-3h2v3z" fill={c} />,
+  person2: c => <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" fill={c} />,
+  bag: c => <path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" fill={c} />,
+  box: c => <path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z" fill={c} />,
+  chat: c => <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" fill={c} />,
+  grid: c => <path d="M4 5v13h17V5H4zm6 11H6v-4h4v4zm0-6H6V6h4v4zm6 6h-4v-4h4v4zm0-6h-4V6h4v4z" fill={c} />,
+  globe: c => <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" fill={c} />,
+  sun: c => <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-12.37l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06c.39-.39.39-1.03 0-1.41s-1.03-.39-1.41 0zM7.05 18.36l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06c.39-.39.39-1.03 0-1.41s-1.03-.39-1.41 0z" fill={c} />,
+  moon: c => <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z" fill={c} />,
+  close: c => <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill={c} />,
+};
+
+const Icon = ({ name, size = 16, color = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0, display: "block" }}>
+    {ICONS[name]?.(color)}
+  </svg>
+);
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function DetailModal({ step, color, dark, onClose, closeLabel }) {
+  useEffect(() => {
+    const h = e => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", h); document.body.style.overflow = ""; };
+  }, [onClose]);
+
+  const bg = dark ? "#161E2E" : "#ffffff";
+  const textMain = dark ? "rgba(255,255,255,0.88)" : "rgba(0,0,0,0.82)";
+  const textSub = dark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)";
+  const borderC = dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)";
+
+  return (
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 999, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", animation: "fadeOvl .18s ease" }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: bg, border: `1px solid ${borderC}`, borderTop: `2.5px solid ${color}`, borderRadius: 18, padding: "22px 22px 18px", maxWidth: 440, width: "100%", boxShadow: "0 32px 80px rgba(0,0,0,0.45)", animation: "slideUp .22s cubic-bezier(.34,1.2,.64,1)", position: "relative", maxHeight: "78vh", display: "flex", flexDirection: "column" }}>
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 14, flexShrink: 0 }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 10, color, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>{step.actor}</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: textMain, letterSpacing: "-0.02em", lineHeight: 1.3 }}>{step.label}</div>
+          </div>
+          <button onClick={onClose} style={{ width: 28, height: 28, borderRadius: "50%", border: `1px solid ${borderC}`, background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, outline: "none" }}>
+            <Icon name="close" size={14} color={textSub} />
+          </button>
+        </div>
+        <div style={{ height: 1, background: borderC, marginBottom: 14, flexShrink: 0 }} />
+        {/* Scrollable body */}
+        <div style={{ overflowY: "auto", flex: 1, fontSize: 13.5, color: textMain, lineHeight: 1.7, letterSpacing: "-0.01em", whiteSpace: "pre-line" }}>
+          {step.detail}
+        </div>
+        <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
+          <button onClick={onClose} style={{ background: `${color}18`, border: `1px solid ${color}44`, borderRadius: 20, padding: "7px 18px", color, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", outline: "none" }}>
+            {closeLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── FLOW STEP ────────────────────────────────────────────────────────────────
+function FlowStep({ step, index, total, color, dark, closeLabel }) {
+  const [open, setOpen] = useState(false);
+  const isEnd = step.type === "end";
+  const bg = dark ? (isEnd ? `${color}0F` : "rgba(255,255,255,0.03)") : (isEnd ? `${color}08` : "rgba(0,0,0,0.02)");
+  const borderC = dark ? (isEnd ? `${color}33` : "rgba(255,255,255,0.07)") : (isEnd ? `${color}25` : "rgba(0,0,0,0.07)");
+  const actorC = dark ? "rgba(255,255,255,0.28)" : "rgba(0,0,0,0.33)";
+  const labelC = dark ? (isEnd ? color : "rgba(255,255,255,0.82)") : (isEnd ? color : "rgba(0,0,0,0.82)");
+  const lineC = dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.07)";
+  const numBg = isEnd ? color : step.auto ? `${color}22` : (dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)");
+  const numBd = isEnd ? color : step.auto ? `${color}66` : (dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)");
+  const numC = isEnd ? "#fff" : step.auto ? color : (dark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)");
+  const plusC = dark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.25)";
+  const plusBd = dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.14)";
+
+  return (
+    <>
+      <div style={{ display: "flex" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 28, flexShrink: 0 }}>
+          <div style={{ width: 24, height: 24, borderRadius: "50%", background: numBg, border: `1.5px solid ${numBd}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 600, color: numC, flexShrink: 0 }}>{index + 1}</div>
+          {index < total - 1 && <div style={{ width: 1, flex: 1, minHeight: 12, background: lineC, margin: "4px 0" }} />}
+        </div>
+        <div style={{ flex: 1, marginLeft: 14, marginBottom: index < total - 1 ? 4 : 0, padding: "10px 14px", background: bg, border: `1px solid ${borderC}`, borderRadius: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 10, color: actorC, fontWeight: 500, marginBottom: 3, letterSpacing: "0.03em", textTransform: "uppercase" }}>{step.actor}</div>
+              <div style={{ fontSize: 13, color: labelC, fontWeight: isEnd ? 600 : 400, lineHeight: 1.4, letterSpacing: "-0.01em" }}>{step.label}</div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, marginTop: 1 }}>
+              {step.auto && (
+                <span style={{ fontSize: 10, fontWeight: 600, color, background: `${color}15`, border: `1px solid ${color}33`, borderRadius: 20, padding: "2px 8px", letterSpacing: "0.02em", whiteSpace: "nowrap" }}>Auto</span>
+              )}
+              <button
+                onClick={() => setOpen(true)}
+                style={{ width: 20, height: 20, borderRadius: "50%", background: "transparent", border: `1.5px solid ${plusBd}`, color: plusC, fontSize: 13, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.15s", flexShrink: 0, outline: "none", fontFamily: "inherit", lineHeight: 1, padding: 0 }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = color; e.currentTarget.style.color = color; e.currentTarget.style.background = `${color}15`; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = plusBd; e.currentTarget.style.color = plusC; e.currentTarget.style.background = "transparent"; }}
+              >+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {open && <DetailModal step={step} color={color} dark={dark} onClose={() => setOpen(false)} closeLabel={closeLabel} />}
+    </>
+  );
+}
+
+// ─── APP ──────────────────────────────────────────────────────────────────────
+const STRINGS = {
+  IT: { brand: "Lotus Pecas Italia", title: "Il tuo Point of Sale, ovunque.", claim: "Un'unica piattaforma per vendere, automatizzare e crescere — senza confini geografici.", subtitle: "Flusso di Processo · GTM Strategy", hint: "Seleziona un processo per espandere il flusso operativo", autoLabel: "Auto", stepsLabel: "step", automationsTitle: "Passaggi automatizzati", closeLabel: "Chiudi", langOptions: ["IT","EN","DE"] },
+  EN: { brand: "Lotus Pecas Italia", title: "Your Point of Sale, anywhere.", claim: "One platform to sell, automate and grow — without geographical limits.", subtitle: "Process Flow · GTM Strategy", hint: "Select a process to expand the operational flow", autoLabel: "Auto", stepsLabel: "steps", automationsTitle: "Automated steps", closeLabel: "Close", langOptions: ["IT","EN","DE"] },
+  DE: { brand: "Lotus Pecas Italia", title: "Ihr Point of Sale, überall.", claim: "Eine Plattform zum Verkaufen, Automatisieren und Wachsen — ohne geografische Grenzen.", subtitle: "Prozessablauf · GTM-Strategie", hint: "Einen Prozess auswählen, um den Ablauf anzuzeigen", autoLabel: "Auto", stepsLabel: "Schritte", automationsTitle: "Automatisierte Schritte", closeLabel: "Schließen", langOptions: ["IT","EN","DE"] },
+};
+
+function App() {
+  const [lang, setLang] = useState("IT");
+  const [dark, setDark] = useState(true);
+  const [active, setActive] = useState(null);
+  const flowRef = useRef(null);
+  const s = STRINGS[lang];
+  const branches = BRANCHES[lang];
+
+  const changeLang = useCallback((code) => { setLang(code); }, []);
+
+  useEffect(() => {
+    if (active && flowRef.current) {
+      setTimeout(() => flowRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" }), 130);
+    }
+  }, [active]);
+
+  const activeBranch = branches.find(b => b.id === active);
+  const autoCount = activeBranch ? activeBranch.flow.filter(s => s.auto).length : 0;
+
+  const bg = dark ? "#000" : "#F5F5F7";
+  const surface = dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)";
+  const border = dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+  const headerBg = dark ? "rgba(0,0,0,0.88)" : "rgba(245,245,247,0.92)";
+  const textP = dark ? "rgba(255,255,255,0.92)" : "rgba(0,0,0,0.88)";
+  const textS = dark ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.4)";
+  const textM = dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)";
+  const divC = dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+
+  return (
+    <div style={{ background: bg, minHeight: "100vh", fontFamily: "-apple-system,'SF Pro Text','Helvetica Neue',sans-serif", color: textP, WebkitFontSmoothing: "antialiased", transition: "background 0.3s" }}>
+      {/* Header */}
+      <div style={{ padding: "13px 18px", borderBottom: `1px solid ${border}`, display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 50, background: headerBg, backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)" }}>
+        <div>
+          <div style={{ fontSize: 10, color: textS, fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: 1 }}>{s.brand}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.02em", color: textP }}>{s.subtitle}</div>
+        </div>
+        <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
+          <button onClick={() => setDark(d => !d)} style={{ width: 32, height: 32, borderRadius: "50%", background: surface, border: `1px solid ${border}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", outline: "none" }}>
+            <Icon name={dark ? "sun" : "moon"} size={14} color={textS} />
+          </button>
+          <div style={{ display: "flex", background: surface, border: `1px solid ${border}`, borderRadius: 20, padding: "3px", gap: 1 }}>
+            {s.langOptions.map(code => (
+              <button key={code} onClick={() => changeLang(code)} style={{ padding: "4px 11px", borderRadius: 16, border: "none", background: lang === code ? (dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)") : "transparent", color: lang === code ? textP : textS, fontSize: 12, fontWeight: lang === code ? 600 : 400, cursor: "pointer", fontFamily: "inherit", outline: "none", transition: "all 0.15s" }}>
+                {code}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "30px 16px 72px" }}>
+        {/* Hero */}
+        <div style={{ marginBottom: 28, textAlign: "center" }}>
+          <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.03em", color: textP, lineHeight: 1.2, marginBottom: 8 }}>{s.title}</div>
+          <div style={{ fontSize: 14, color: textS, letterSpacing: "-0.01em", lineHeight: 1.55, maxWidth: 400, margin: "0 auto" }}>{s.claim}</div>
+        </div>
+
+        {/* Grid — 3 cols on wide, 2 cols on narrow */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 9, marginBottom: 22 }}>
+          {branches.map(b => {
+            const isActive = active === b.id;
+            return (
+              <button key={b.id} onClick={() => setActive(prev => prev === b.id ? null : b.id)} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "13px 14px", gap: 9, background: isActive ? `${b.color}12` : surface, border: `1px solid ${isActive ? b.color : border}`, borderRadius: 13, cursor: "pointer", outline: "none", fontFamily: "inherit", textAlign: "left", transition: "all 0.2s cubic-bezier(0.25,0.46,0.45,0.94)" }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: isActive ? `${b.color}20` : (dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)"), display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+                  <Icon name={b.icon} size={16} color={isActive ? b.color : (dark ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.35)")} />
+                </div>
+                <div style={{ fontSize: 12, fontWeight: isActive ? 600 : 500, color: isActive ? b.color : textP, letterSpacing: "-0.01em", lineHeight: 1.3, transition: "color 0.2s" }}>{b.label}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Flowchart */}
+        <div ref={flowRef}>
+          {activeBranch ? (
+            <div key={`${activeBranch.id}-${lang}`} style={{ background: surface, border: `1px solid ${border}`, borderRadius: 18, overflow: "hidden", animation: "fadeUp .22s cubic-bezier(.25,.46,.45,.94)" }}>
+              <div style={{ padding: "13px 17px", borderBottom: `1px solid ${divC}`, display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 30, height: 30, borderRadius: 8, background: `${activeBranch.color}18`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Icon name={activeBranch.icon} size={15} color={activeBranch.color} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: activeBranch.color, letterSpacing: "-0.02em" }}>{activeBranch.label}</div>
+                  <div style={{ fontSize: 11, color: textM, marginTop: 1 }}>{activeBranch.flow.length} {s.stepsLabel} · {autoCount} {s.autoLabel.toLowerCase()}</div>
+                </div>
+              </div>
+              <div style={{ padding: "17px" }}>
+                {activeBranch.flow.map((step, i) => (
+                  <FlowStep key={i} step={step} index={i} total={activeBranch.flow.length} color={activeBranch.color} dark={dark} closeLabel={s.closeLabel} />
+                ))}
+              </div>
+              {autoCount > 0 && (
+                <div style={{ padding: "11px 17px 15px", borderTop: `1px solid ${divC}` }}>
+                  <div style={{ fontSize: 10, color: textM, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 8 }}>{s.automationsTitle}</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {activeBranch.flow.filter(st => st.auto).map((st, i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div style={{ width: 4, height: 4, borderRadius: "50%", background: activeBranch.color, flexShrink: 0 }} />
+                        <span style={{ fontSize: 12, color: textS, letterSpacing: "-0.01em" }}>{st.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: "36px 0", color: textM, fontSize: 13, letterSpacing: "-0.01em" }}>{s.hint}</div>
+          )}
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes fadeOvl { from{opacity:0} to{opacity:1} }
+        @keyframes slideUp { from{opacity:0;transform:translateY(16px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+        button:active{transform:scale(.96)}
+      `}</style>
+    </div>
+  );
+}
+
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
